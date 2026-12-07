@@ -46,15 +46,36 @@ function subjectClass(subject, format) {
     return 'subject-tp';
 }
 
+const saturdayMonthLabels = [
+    'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
+    'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'
+];
+
+function saturdayDateForWeek(weekIndex) {
+    const startsOn = window.colloscopeData?.weeks?.[weekIndex]?.startsOn;
+    if (typeof startsOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(startsOn)) return '';
+
+    const [year, month, day] = startsOn.split('-').map(Number);
+    const saturday = new Date(Date.UTC(year, month - 1, day));
+    const daysUntilSaturday = (6 - saturday.getUTCDay() + 7) % 7;
+    saturday.setUTCDate(saturday.getUTCDate() + daysUntilSaturday);
+    return `${saturday.getUTCDate()} ${saturdayMonthLabels[saturday.getUTCMonth()]}`;
+}
+
 function saturdayDevoirForWeek(weekIndex) {
     const entry = agendaData[String(weekIndex)];
-    const devoir = entry?.ds?.trim();
-    if (!devoir || /du mercredi au vendredi/i.test(devoir)) return null;
+    const expectedDate = saturdayDateForWeek(weekIndex);
+    if (!entry || !expectedDate || entry.date.toLowerCase() !== expectedDate.toLowerCase()) return null;
+
+    const subjects = entry.ds.split(/\s*\+\s*/).map(subject => subject.trim());
+    if (subjects.length !== 2 ||
+        !subjects.includes('Mécanique') ||
+        !subjects.includes('Français')) return null;
 
     return {
         day: 'Sam',
-        date: entry.date,
-        subject: devoir.replace(/\s*\+\s*/g, ' + '),
+        date: expectedDate,
+        subject: 'Mécanique + Français',
         format: 'DS'
     };
 }
@@ -69,6 +90,22 @@ function matchingStudent(groupAssignments, selectedGroup) {
     }
 
     return { matches: studentNumber !== '', studentNumber };
+}
+
+function colloscopeTpGroup(records, weekIndex, selectedGroup) {
+    const groups = new Set();
+
+    for (const record of records) {
+        const groupMatch = /^TP Info - Groupe ([123])$/.exec(record.subject);
+        if (!groupMatch) continue;
+
+        const assignments = (record.groups[weekIndex] || '-').split(',');
+        if (matchingStudent(assignments, selectedGroup).matches) {
+            groups.add(`Gr${groupMatch[1]}`);
+        }
+    }
+
+    return groups.size === 1 ? [...groups][0] : '';
 }
 
 function renderAgenda(weekIndex) {
@@ -293,10 +330,21 @@ function groupParallelCourses(courses) {
     });
 }
 
-function renderWeeklySchedule(colloscopeSessions = [], message = '', showColloscopeCounts = true, weekIndex = null) {
+function renderWeeklySchedule(
+    colloscopeSessions = [],
+    message = '',
+    showColloscopeCounts = true,
+    weekIndex = null,
+    selectedTpGroup = ''
+) {
     const selectedCourses = weeklyCourses.filter(course => {
         const subgroup = /^Groupe ([AB])$/.exec(course.group || '');
-        return !subgroup || courseGroupSelect.value === 'all' || subgroup[1] === courseGroupSelect.value;
+        const tpGroup = /^Gr[123]$/.exec(course.group || '');
+        const subgroupMatches = !subgroup ||
+            courseGroupSelect.value === 'all' ||
+            subgroup[1] === courseGroupSelect.value;
+        const tpGroupMatches = !tpGroup || tpGroup[0] === selectedTpGroup;
+        return subgroupMatches && tpGroupMatches;
     });
     const events = groupParallelCourses(mergeAdjacentCourses(selectedCourses));
     const saturdayDevoir = showColloscopeCounts ? saturdayDevoirForWeek(weekIndex) : null;
@@ -428,10 +476,15 @@ function renderSchedule() {
 
     renderAgenda(weekIndex);
     const { events, unplaced } = colloscopeEvents(data.records, weekIndex, groupSelect.value);
-    const message = unplaced.length
-        ? `Certaines activités du colloscope n’ont pas pu être placées car leur horaire est illisible : ${[...new Set(unplaced)].join(', ')}. Vérifie le PDF source.`
-        : '';
-    renderWeeklySchedule(events, message, true, weekIndex);
+    const selectedTpGroup = colloscopeTpGroup(data.records, weekIndex, groupSelect.value);
+    const messages = [];
+    if (unplaced.length) {
+        messages.push(`Certaines activités du colloscope n’ont pas pu être placées car leur horaire est illisible : ${[...new Set(unplaced)].join(', ')}. Vérifie le PDF source.`);
+    }
+    if (!selectedTpGroup) {
+        messages.push(`Le groupe TP/SI (Gr1–Gr3) ne peut pas être déduit du groupe colloscope ${groupSelect.value} pour cette semaine. Vérifie les affectations du colloscope officiel.`);
+    }
+    renderWeeklySchedule(events, messages.join(' '), true, weekIndex, selectedTpGroup);
 }
 
 function initializeColloscope() {
