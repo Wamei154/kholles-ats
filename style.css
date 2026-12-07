@@ -389,6 +389,13 @@ p {
     font-size: 13px;
 }
 
+.colloscope-empty-state {
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
 .weekly-schedule {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

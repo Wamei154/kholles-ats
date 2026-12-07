@@ -173,6 +173,12 @@ function renderWeeklySchedule(colloscopeSessions = [], message = '', showCollosc
         ? `${kholleCount} khôlle${kholleCount === 1 ? '' : 's'} · ${tpCount} TP${tpCount === 1 ? ' attribué' : ' attribués'}`
         : 'Colloscope indisponible';
 
+    const emptyState = document.getElementById('colloscope-empty-state');
+    emptyState.hidden = !showColloscopeCounts || colloscopeSessions.length > 0;
+    emptyState.textContent = emptyState.hidden
+        ? ''
+        : `Aucune khôlle ni aucun TP n’est attribué au groupe ${groupSelect.value} cette semaine.`;
+
     for (const day of weekdays) {
         const dayEvents = events
             .filter(event => event.day === day.key)
@@ -212,21 +218,72 @@ function renderWeeklySchedule(colloscopeSessions = [], message = '', showCollosc
     scheduleMessage.textContent = message;
 }
 
-function renderSchedule() {
-    const weekIndex = Number(weekSelect.value);
-    const data = window.colloscopeData;
-    const week = data && Array.isArray(data.weeks) && data.weeks[weekIndex];
-    renderAgenda(weekIndex);
+function colloscopeDataProblem(data) {
+    if (!data) {
+        return 'Le fichier colloscope-data.js n’a pas été chargé. Vérifie sa présence, le PDF source et le résultat de l’action GitHub Actions ; les cours réguliers restent affichés.';
+    }
 
-    if (!week || !Array.isArray(data.records)) {
-        renderWeeklySchedule(
-            [],
-            'Les données du colloscope ne sont pas disponibles. Vérifie le PDF source et la génération GitHub Actions ; les cours réguliers restent affichés.',
-            false
-        );
+    if (!Array.isArray(data.weeks) || data.weeks.length === 0 || !Array.isArray(data.records) || data.records.length === 0) {
+        return 'Le fichier colloscope-data.js est vide ou incomplet. Vérifie le PDF source et le résultat de l’action GitHub Actions ; les cours réguliers restent affichés.';
+    }
+
+    const validWeeks = data.weeks.every(week =>
+        week &&
+        typeof week.code === 'string' && /^([AB])-\d+$/.test(week.code) &&
+        typeof week.date === 'string' && /^\d{2}\/\d{2}$/.test(week.date) &&
+        typeof week.startsOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(week.startsOn)
+    );
+    if (!validWeeks) {
+        return 'Les semaines du fichier colloscope-data.js sont illisibles. Vérifie le PDF source et relance l’action GitHub Actions.';
+    }
+
+    const validRecords = data.records.every(record =>
+        record &&
+        typeof record.subject === 'string' && record.subject.length > 0 &&
+        typeof record.prof === 'string' && record.prof.length > 0 &&
+        typeof record.room === 'string' && record.room.length > 0 &&
+        typeof record.time === 'string' && /^(Lun|Mar|Mer|Jeu|Ven) \d{1,2}h\d{2}-\d{1,2}h\d{2}$/.test(record.time) &&
+        Array.isArray(record.groups) &&
+        record.groups.length === data.weeks.length &&
+        record.groups.every(group => typeof group === 'string' && /^(?:-|\d+(?:\.\d+)?)$/.test(group))
+    );
+    if (!validRecords) {
+        return 'Les horaires ou groupes du fichier colloscope-data.js sont illisibles. Vérifie le PDF source et relance l’action GitHub Actions.';
+    }
+
+    return '';
+}
+
+function showColloscopeUnavailable(message) {
+    groupSelect.disabled = true;
+    weekSelect.replaceChildren();
+
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'Données indisponibles';
+    option.selected = true;
+    weekSelect.append(option);
+    weekSelect.disabled = true;
+
+    renderAgenda(-1);
+    renderWeeklySchedule([], message, false);
+}
+
+function renderSchedule() {
+    const data = window.colloscopeData;
+    const dataProblem = colloscopeDataProblem(data);
+    if (dataProblem) {
+        showColloscopeUnavailable(dataProblem);
         return;
     }
 
+    const weekIndex = Number(weekSelect.value);
+    if (!Number.isInteger(weekIndex) || weekIndex < 0 || weekIndex >= data.weeks.length) {
+        showColloscopeUnavailable('La semaine sélectionnée est introuvable dans le colloscope. Recharge la page et vérifie le PDF source.');
+        return;
+    }
+
+    renderAgenda(weekIndex);
     const { events, unplaced } = colloscopeEvents(data.records, weekIndex, groupSelect.value);
     const message = unplaced.length
         ? `Certaines activités du colloscope n’ont pas pu être placées car leur horaire est illisible : ${[...new Set(unplaced)].join(', ')}. Vérifie le PDF source.`
@@ -236,16 +293,15 @@ function renderSchedule() {
 
 function initializeColloscope() {
     const data = window.colloscopeData;
-    if (!data || !Array.isArray(data.weeks) || !Array.isArray(data.records) || data.weeks.length === 0) {
-        weekSelect.disabled = true;
-        groupSelect.disabled = true;
-        renderWeeklySchedule(
-            [],
-            'Les données du colloscope ne sont pas disponibles. Vérifie le PDF source et la génération GitHub Actions ; les cours réguliers restent affichés.',
-            false
-        );
+    const dataProblem = colloscopeDataProblem(data);
+    if (dataProblem) {
+        showColloscopeUnavailable(dataProblem);
         return;
     }
+
+    weekSelect.replaceChildren();
+    weekSelect.disabled = false;
+    groupSelect.disabled = false;
 
     data.weeks.forEach((week, index) => {
         const option = document.createElement('option');
