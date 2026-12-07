@@ -73,7 +73,6 @@ const weeklyCourses = [
     { day: "Ven", start: "13:50", end: "14:45", subject: "Anglais", format: "TD", teacher: "Mme Agoutin", group: "Groupe A", room: "401" },
     { day: "Ven", start: "13:50", end: "14:45", subject: "Mathématiques", format: "TD", teacher: "M. Devalland", group: "Groupe B", room: "408" },
     { day: "Ven", start: "14:55", end: "15:50", subject: "Mathématiques", format: "TD", teacher: "M. Devalland", group: "Groupe A", room: "408" },
-    { day: "Ven", start: "14:55", end: "15:50", subject: "Physique", format: "TD", teacher: "M. Lecoq", group: "Groupe B", room: "401" },
+    { day: "Ven", start: "14:55", end: "15:50", subject: "Physique", format: "TD", teacher: "M. Lecoq", group: "Groupe B", room: "401" }
 
-    { day: "Sam", start: "08:00", end: "12:00", subject: "Devoirs surveillés", format: "DS", teacher: "", room: "162" }
 ];

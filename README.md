@@ -12,7 +12,7 @@ Pour que l’action puisse enregistrer le fichier généré, autorise l’écrit
 
 ## Développement et tests
 
-Le site s’ouvre directement avec `index.html`; aucun outil de build n’est nécessaire. L’emploi du temps de `edt.jpg` est transcrit dans `weeklyCourses` au début de `data.js`. Si les cours réguliers changent, mets à jour ces créneaux depuis l’image, sans ajouter les blocs génériques « Colles ». Les TP Info attribués par groupe et les khôlles sont ajoutés automatiquement depuis `colloscope-data.js` selon les sélections.
+Le site s’ouvre directement avec `index.html`; aucun outil de build n’est nécessaire. L’emploi du temps de `edt.jpg` est transcrit dans `weeklyCourses` au début de `data.js`. Si les cours réguliers changent, mets à jour ces créneaux depuis l’image, sans ajouter les blocs génériques « Colles » ni le devoir fixe du samedi. Les cours d’une même matière consécutifs (avec au plus 10 minutes d’interruption) sont regroupés en un seul bloc, tout en conservant les groupes et horaires de chaque créneau. Les sélecteurs distinguent le groupe du colloscope (1–15) du sous-groupe de cours A/B ; aucune correspondance entre ces deux systèmes n’est supposée. Les TP Info attribués par groupe et les khôlles sont ajoutés automatiquement depuis `colloscope-data.js` selon les sélections ; le DS du samedi est tiré de `agendaData` et n’affiche aucun horaire s’il n’est pas indiqué.
 
 Pour régénérer les données du colloscope à la main :
 

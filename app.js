@@ -1,6 +1,7 @@
 const views = [...document.querySelectorAll('.view')];
 const navigationButtons = [...document.querySelectorAll('[data-view]')];
 const groupSelect = document.getElementById('group-select');
+const courseGroupSelect = document.getElementById('course-group-select');
 const weekSelect = document.getElementById('week-select');
 const agendaBanner = document.getElementById('agenda-banner');
 const weeklySchedule = document.getElementById('weekly-schedule');
@@ -31,7 +32,8 @@ function showView(viewId) {
     });
 }
 
-function subjectClass(subject) {
+function subjectClass(subject, format) {
+    if (format === 'DS') return 'subject-exam';
     if (subject.startsWith('Math')) return 'subject-maths';
     if (subject.startsWith('Physique')) return 'subject-physics';
     if (subject.startsWith('Anglais')) return 'subject-english';
@@ -42,6 +44,19 @@ function subjectClass(subject) {
     if (subject.startsWith('EPS')) return 'subject-sport';
     if (subject.startsWith('Devoirs')) return 'subject-exam';
     return 'subject-tp';
+}
+
+function saturdayDevoirForWeek(weekIndex) {
+    const entry = agendaData[String(weekIndex)];
+    const devoir = entry?.ds?.trim();
+    if (!devoir || /du mercredi au vendredi/i.test(devoir)) return null;
+
+    return {
+        day: 'Sam',
+        date: entry.date,
+        subject: devoir.replace(/\s*\+\s*/g, ' + '),
+        format: 'DS'
+    };
 }
 
 function matchingStudent(groupAssignments, selectedGroup) {
@@ -58,6 +73,7 @@ function matchingStudent(groupAssignments, selectedGroup) {
 
 function renderAgenda(weekIndex) {
     const entry = agendaData[String(weekIndex)];
+    const saturdayDevoir = saturdayDevoirForWeek(weekIndex);
     agendaBanner.replaceChildren();
 
     if (!entry || (!entry.ds && !entry.obs)) {
@@ -65,7 +81,7 @@ function renderAgenda(weekIndex) {
         return;
     }
 
-    if (entry.ds) {
+    if (entry.ds && !saturdayDevoir) {
         const homework = document.createElement('p');
         homework.className = 'agenda-homework';
         homework.textContent = `Devoirs · ${entry.date} : ${entry.ds}`;
@@ -85,6 +101,62 @@ function renderAgenda(weekIndex) {
 function toMinutes(time) {
     const [hours, minutes] = time.split(':').map(Number);
     return hours * 60 + minutes;
+}
+
+function mergeAdjacentCourses(courses) {
+    const groups = new Map();
+
+    for (const course of courses) {
+        const key = JSON.stringify([course.day, course.subject, course.format, course.teacher, course.room]);
+        let group = groups.get(key);
+        if (!group) {
+            group = [];
+            groups.set(key, group);
+        }
+        group.push(course);
+    }
+
+    const merged = [];
+    for (const group of groups.values()) {
+        const sorted = group.sort((left, right) => toMinutes(left.start) - toMinutes(right.start));
+        const blocks = [];
+
+        for (const course of sorted) {
+            const previous = blocks[blocks.length - 1];
+            const previousSegments = previous?.segments;
+            const gap = previous ? toMinutes(course.start) - toMinutes(previous.end) : Infinity;
+            const previousDuration = previous ? toMinutes(previous.end) - toMinutes(previous.start) : Infinity;
+            const courseDuration = toMinutes(course.end) - toMinutes(course.start);
+            const canMerge = previous &&
+                gap >= 0 && gap <= 10 &&
+                previousDuration <= 60 &&
+                courseDuration <= 60 &&
+                (!previousSegments || previousSegments.length < 2);
+
+            if (!canMerge) {
+                blocks.push({ ...course, type: 'course' });
+                continue;
+            }
+
+            if (!previous.segments) {
+                previous.segments = [{
+                    start: previous.start,
+                    end: previous.end,
+                    group: previous.group
+                }];
+            }
+            previous.segments.push({
+                start: course.start,
+                end: course.end,
+                group: course.group
+            });
+            previous.end = course.end;
+        }
+
+        merged.push(...blocks);
+    }
+
+    return merged;
 }
 
 function colloscopeEvents(records, weekIndex, selectedGroup) {
@@ -122,14 +194,36 @@ function colloscopeEvents(records, weekIndex, selectedGroup) {
 function createEventCard(event) {
     const card = document.createElement('article');
     const isKholle = event.format === 'Khôlle';
-    card.className = `event-card ${subjectClass(event.subject)}${isKholle ? ' event-card--kholle' : ''}`;
+    const isDS = event.format === 'DS';
+    const parallelCourses = event.parallelCourses;
+    const hasTime = Boolean(event.start && event.end);
+    const classes = ['event-card'];
+    if (parallelCourses) classes.push('event-card--parallel');
+    else classes.push(subjectClass(event.subject, event.format));
+    if (isKholle) classes.push('event-card--kholle');
+    if (isDS) classes.push('event-card--ds');
+    if (!hasTime) classes.push('event-card--untimed');
+    card.className = classes.join(' ');
 
-    const time = document.createElement('time');
-    time.className = 'event-time';
-    time.textContent = `${event.start}–${event.end}`;
+    const content = parallelCourses
+        ? createParallelCourseContent(parallelCourses)
+        : createEventContent(event);
 
+    if (hasTime) {
+        const time = document.createElement('time');
+        time.className = 'event-time';
+        time.textContent = `${event.start}–${event.end}`;
+        card.append(time, content);
+    } else {
+        card.append(content);
+    }
+
+    return card;
+}
+
+function createEventContent(event) {
     const content = document.createElement('div');
-    content.className = 'event-content';
+    content.className = `event-content ${subjectClass(event.subject, event.format)}`;
 
     const format = document.createElement('p');
     format.className = 'event-format';
@@ -141,7 +235,12 @@ function createEventCard(event) {
 
     content.append(format, subject);
 
-    const details = [event.teacher, event.group, event.room && `Salle ${event.room}`]
+    const groupDetails = event.segments
+        ? event.segments
+            .map(segment => [segment.group, `${segment.start}–${segment.end}`].filter(Boolean).join(' '))
+            .join(' / ')
+        : event.group;
+    const details = [event.date, groupDetails, event.teacher, event.room && `Salle ${event.room}`]
         .filter(Boolean)
         .join(' · ');
     if (details) {
@@ -158,12 +257,50 @@ function createEventCard(event) {
         content.append(note);
     }
 
-    card.append(time, content);
-    return card;
+    return content;
 }
 
-function renderWeeklySchedule(colloscopeSessions = [], message = '', showColloscopeCounts = true) {
-    const events = weeklyCourses.map(course => ({ ...course, type: 'course' }));
+function createParallelCourseContent(courses) {
+    const content = document.createElement('div');
+    content.className = 'event-parallel-list';
+    content.append(...courses.map(createEventContent));
+    return content;
+}
+
+function groupParallelCourses(courses) {
+    const groups = new Map();
+
+    for (const course of courses) {
+        const key = `${course.day}|${course.start}|${course.end}`;
+        let group = groups.get(key);
+        if (!group) {
+            group = [];
+            groups.set(key, group);
+        }
+        group.push(course);
+    }
+
+    return [...groups.values()].map(group => {
+        const [first, ...parallelCourses] = group;
+        if (parallelCourses.length === 0) return { ...first, type: 'course' };
+
+        return {
+            ...first,
+            subject: group.map(course => course.subject).join(' / '),
+            type: 'course',
+            parallelCourses: group
+        };
+    });
+}
+
+function renderWeeklySchedule(colloscopeSessions = [], message = '', showColloscopeCounts = true, weekIndex = null) {
+    const selectedCourses = weeklyCourses.filter(course => {
+        const subgroup = /^Groupe ([AB])$/.exec(course.group || '');
+        return !subgroup || courseGroupSelect.value === 'all' || subgroup[1] === courseGroupSelect.value;
+    });
+    const events = groupParallelCourses(mergeAdjacentCourses(selectedCourses));
+    const saturdayDevoir = showColloscopeCounts ? saturdayDevoirForWeek(weekIndex) : null;
+    if (saturdayDevoir) events.push({ ...saturdayDevoir, type: 'agenda' });
     events.push(...colloscopeSessions.map(session => ({ ...session, type: 'colloscope' })));
     weeklySchedule.replaceChildren();
 
@@ -182,11 +319,17 @@ function renderWeeklySchedule(colloscopeSessions = [], message = '', showCollosc
     for (const day of weekdays) {
         const dayEvents = events
             .filter(event => event.day === day.key)
-            .sort((left, right) =>
-                toMinutes(left.start) - toMinutes(right.start) ||
-                toMinutes(left.end) - toMinutes(right.end) ||
-                (left.type === right.type ? left.subject.localeCompare(right.subject, 'fr') : left.type === 'course' ? -1 : 1)
-            );
+            .sort((left, right) => {
+                const startOrder =
+                    (left.start ? toMinutes(left.start) : Number.MAX_SAFE_INTEGER) -
+                    (right.start ? toMinutes(right.start) : Number.MAX_SAFE_INTEGER);
+                const endOrder =
+                    (left.end ? toMinutes(left.end) : Number.MAX_SAFE_INTEGER) -
+                    (right.end ? toMinutes(right.end) : Number.MAX_SAFE_INTEGER);
+                return startOrder ||
+                    endOrder ||
+                    (left.type === right.type ? left.subject.localeCompare(right.subject, 'fr') : left.type === 'course' ? -1 : 1);
+            });
 
         const column = document.createElement('section');
         column.className = 'day-column';
@@ -288,7 +431,7 @@ function renderSchedule() {
     const message = unplaced.length
         ? `Certaines activités du colloscope n’ont pas pu être placées car leur horaire est illisible : ${[...new Set(unplaced)].join(', ')}. Vérifie le PDF source.`
         : '';
-    renderWeeklySchedule(events, message);
+    renderWeeklySchedule(events, message, true, weekIndex);
 }
 
 function initializeColloscope() {
@@ -315,6 +458,10 @@ function initializeColloscope() {
         if (savedGroup && [...groupSelect.options].some(option => option.value === savedGroup)) {
             groupSelect.value = savedGroup;
         }
+        const savedCourseGroup = localStorage.getItem('khollapp_course_group');
+        if (savedCourseGroup && [...courseGroupSelect.options].some(option => option.value === savedCourseGroup)) {
+            courseGroupSelect.value = savedCourseGroup;
+        }
     } catch (error) {
         console.warn('Le groupe ne peut pas être mémorisé dans ce navigateur.', error);
     }
@@ -337,6 +484,14 @@ groupSelect.addEventListener('change', () => {
         localStorage.setItem('khollapp_group', groupSelect.value);
     } catch (error) {
         console.warn('Le groupe ne peut pas être mémorisé dans ce navigateur.', error);
+    }
+    renderSchedule();
+});
+courseGroupSelect.addEventListener('change', () => {
+    try {
+        localStorage.setItem('khollapp_course_group', courseGroupSelect.value);
+    } catch (error) {
+        console.warn('Le sous-groupe de cours ne peut pas être mémorisé dans ce navigateur.', error);
     }
     renderSchedule();
 });
