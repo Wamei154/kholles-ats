@@ -3,8 +3,17 @@ const navigationButtons = [...document.querySelectorAll('[data-view]')];
 const groupSelect = document.getElementById('group-select');
 const weekSelect = document.getElementById('week-select');
 const agendaBanner = document.getElementById('agenda-banner');
-const scheduleResults = document.getElementById('schedule-results');
+const weeklySchedule = document.getElementById('weekly-schedule');
 const resultsCount = document.getElementById('results-count');
+const scheduleMessage = document.getElementById('schedule-message');
+const weekdays = [
+    { key: 'Lun', label: 'Lundi' },
+    { key: 'Mar', label: 'Mardi' },
+    { key: 'Mer', label: 'Mercredi' },
+    { key: 'Jeu', label: 'Jeudi' },
+    { key: 'Ven', label: 'Vendredi' },
+    { key: 'Sam', label: 'Samedi' }
+];
 
 function showView(viewId) {
     views.forEach(view => {
@@ -29,20 +38,10 @@ function subjectClass(subject) {
     if (subject.startsWith('Mécanique')) return 'subject-mechanics';
     if (subject.startsWith('Électricité')) return 'subject-electronics';
     if (subject.startsWith('Français')) return 'subject-french';
+    if (subject.startsWith('SI')) return 'subject-si';
+    if (subject.startsWith('EPS')) return 'subject-sport';
+    if (subject.startsWith('Devoirs')) return 'subject-exam';
     return 'subject-tp';
-}
-
-function addDetail(list, label, value) {
-    const row = document.createElement('div');
-    row.className = 'session-detail';
-
-    const term = document.createElement('dt');
-    term.textContent = label;
-    const description = document.createElement('dd');
-    description.textContent = value;
-
-    row.append(term, description);
-    list.append(row);
 }
 
 function matchingStudent(groupAssignments, selectedGroup) {
@@ -83,72 +82,156 @@ function renderAgenda(weekIndex) {
     agendaBanner.hidden = false;
 }
 
-function createSessionCard(session, selectedGroup) {
-    const card = document.createElement('article');
-    card.className = `session-card ${subjectClass(session.subject)}`;
+function toMinutes(time) {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+}
 
-    const subject = document.createElement('p');
-    subject.className = 'session-subject';
-    subject.textContent = session.subject;
+function colloscopeEvents(records, weekIndex, selectedGroup) {
+    const events = [];
+    const unplaced = [];
 
-    const professor = document.createElement('h3');
-    professor.textContent = session.prof;
+    for (const session of records) {
+        const assignments = (session.groups[weekIndex] || '-').split(',');
+        const match = matchingStudent(assignments, selectedGroup);
+        if (!match.matches) continue;
 
-    const details = document.createElement('dl');
-    details.className = 'session-details';
-    addDetail(details, 'Horaire', session.time);
-    addDetail(details, 'Salle', session.room);
+        const time = session.time.match(/^(Lun|Mar|Mer|Jeu|Ven|Sam) (\d{1,2})h(\d{2})-(\d{1,2})h(\d{2})$/);
+        if (!time) {
+            unplaced.push(session.time);
+            console.error(`Horaire du colloscope non reconnu : ${session.time}`);
+            continue;
+        }
 
-    card.append(subject, professor, details);
-
-    const match = matchingStudent(session.groups, selectedGroup);
-    if (match.studentNumber) {
-        const note = document.createElement('p');
-        note.className = 'student-note';
-        note.textContent = `Concerne l’élève n°${match.studentNumber}`;
-        card.append(note);
+        const isTp = session.subject.startsWith('TP Info');
+        events.push({
+            day: time[1],
+            start: `${time[2].padStart(2, '0')}:${time[3]}`,
+            end: `${time[4].padStart(2, '0')}:${time[5]}`,
+            subject: session.subject,
+            format: isTp ? 'TP' : 'Khôlle',
+            teacher: session.prof,
+            room: session.room,
+            studentNumber: match.studentNumber
+        });
     }
 
-    return { card, matches: match.matches };
+    return { events, unplaced };
+}
+
+function createEventCard(event) {
+    const card = document.createElement('article');
+    const isKholle = event.format === 'Khôlle';
+    card.className = `event-card ${subjectClass(event.subject)}${isKholle ? ' event-card--kholle' : ''}`;
+
+    const time = document.createElement('time');
+    time.className = 'event-time';
+    time.textContent = `${event.start}–${event.end}`;
+
+    const content = document.createElement('div');
+    content.className = 'event-content';
+
+    const format = document.createElement('p');
+    format.className = 'event-format';
+    format.textContent = event.format;
+
+    const subject = document.createElement('h3');
+    subject.className = 'event-subject';
+    subject.textContent = event.subject;
+
+    content.append(format, subject);
+
+    const details = [event.teacher, event.group, event.room && `Salle ${event.room}`]
+        .filter(Boolean)
+        .join(' · ');
+    if (details) {
+        const metadata = document.createElement('p');
+        metadata.className = 'event-meta';
+        metadata.textContent = details;
+        content.append(metadata);
+    }
+
+    if (event.studentNumber) {
+        const note = document.createElement('p');
+        note.className = 'event-note';
+        note.textContent = `Élève n°${event.studentNumber}`;
+        content.append(note);
+    }
+
+    card.append(time, content);
+    return card;
+}
+
+function renderWeeklySchedule(colloscopeSessions = [], message = '', showColloscopeCounts = true) {
+    const events = weeklyCourses.map(course => ({ ...course, type: 'course' }));
+    events.push(...colloscopeSessions.map(session => ({ ...session, type: 'colloscope' })));
+    weeklySchedule.replaceChildren();
+
+    const kholleCount = colloscopeSessions.filter(event => event.format === 'Khôlle').length;
+    const tpCount = colloscopeSessions.length - kholleCount;
+    resultsCount.textContent = showColloscopeCounts
+        ? `${kholleCount} khôlle${kholleCount === 1 ? '' : 's'} · ${tpCount} TP${tpCount === 1 ? ' attribué' : ' attribués'}`
+        : 'Colloscope indisponible';
+
+    for (const day of weekdays) {
+        const dayEvents = events
+            .filter(event => event.day === day.key)
+            .sort((left, right) =>
+                toMinutes(left.start) - toMinutes(right.start) ||
+                toMinutes(left.end) - toMinutes(right.end) ||
+                (left.type === right.type ? left.subject.localeCompare(right.subject, 'fr') : left.type === 'course' ? -1 : 1)
+            );
+
+        const column = document.createElement('section');
+        column.className = 'day-column';
+        column.setAttribute('aria-labelledby', `day-${day.key}`);
+
+        const heading = document.createElement('h2');
+        heading.className = 'day-heading';
+        heading.id = `day-${day.key}`;
+        heading.textContent = day.label;
+        column.append(heading);
+
+        const list = document.createElement('div');
+        list.className = 'day-events';
+
+        if (dayEvents.length === 0) {
+            const emptyState = document.createElement('p');
+            emptyState.className = 'day-empty';
+            emptyState.textContent = 'Rien de prévu';
+            list.append(emptyState);
+        } else {
+            list.append(...dayEvents.map(createEventCard));
+        }
+
+        column.append(list);
+        weeklySchedule.append(column);
+    }
+
+    scheduleMessage.hidden = !message;
+    scheduleMessage.textContent = message;
 }
 
 function renderSchedule() {
-    if (!window.colloscopeData || !Array.isArray(window.colloscopeData.records)) {
-        scheduleResults.textContent = 'Les données du colloscope ne sont pas disponibles. Vérifie que le PDF source est présent à la racine du dépôt et que la génération GitHub Actions a réussi.';
-        resultsCount.textContent = '';
-        return;
-    }
-
     const weekIndex = Number(weekSelect.value);
-    const selectedGroup = groupSelect.value;
-    const week = window.colloscopeData.weeks[weekIndex];
-    if (!week) {
-        scheduleResults.textContent = 'Cette semaine n’existe pas dans le PDF du colloscope.';
-        resultsCount.textContent = '';
-        return;
-    }
-
+    const data = window.colloscopeData;
+    const week = data && Array.isArray(data.weeks) && data.weeks[weekIndex];
     renderAgenda(weekIndex);
-    scheduleResults.replaceChildren();
-    const matchingCards = [];
 
-    for (const session of window.colloscopeData.records) {
-        const groupAssignments = session.groups[weekIndex] === '-' ? [] : session.groups[weekIndex].split(',');
-        const result = createSessionCard({ ...session, groups: groupAssignments }, selectedGroup);
-        if (result.matches) matchingCards.push(result.card);
-    }
-
-    if (matchingCards.length === 0) {
-        const emptyState = document.createElement('p');
-        emptyState.className = 'empty-state';
-        emptyState.textContent = `Aucune khôlle programmée pour le groupe ${selectedGroup} cette semaine.`;
-        scheduleResults.append(emptyState);
-        resultsCount.textContent = '0 rendez-vous';
+    if (!week || !Array.isArray(data.records)) {
+        renderWeeklySchedule(
+            [],
+            'Les données du colloscope ne sont pas disponibles. Vérifie le PDF source et la génération GitHub Actions ; les cours réguliers restent affichés.',
+            false
+        );
         return;
     }
 
-    scheduleResults.append(...matchingCards);
-    resultsCount.textContent = `${matchingCards.length} rendez-vous`;
+    const { events, unplaced } = colloscopeEvents(data.records, weekIndex, groupSelect.value);
+    const message = unplaced.length
+        ? `Certaines activités du colloscope n’ont pas pu être placées car leur horaire est illisible : ${[...new Set(unplaced)].join(', ')}. Vérifie le PDF source.`
+        : '';
+    renderWeeklySchedule(events, message);
 }
 
 function initializeColloscope() {
@@ -156,7 +239,11 @@ function initializeColloscope() {
     if (!data || !Array.isArray(data.weeks) || !Array.isArray(data.records) || data.weeks.length === 0) {
         weekSelect.disabled = true;
         groupSelect.disabled = true;
-        scheduleResults.textContent = 'Les données du colloscope ne sont pas disponibles. Vérifie que le PDF source est présent à la racine du dépôt et que la génération GitHub Actions a réussi.';
+        renderWeeklySchedule(
+            [],
+            'Les données du colloscope ne sont pas disponibles. Vérifie le PDF source et la génération GitHub Actions ; les cours réguliers restent affichés.',
+            false
+        );
         return;
     }
 
@@ -198,15 +285,5 @@ groupSelect.addEventListener('change', () => {
     renderSchedule();
 });
 weekSelect.addEventListener('change', renderSchedule);
-
-const edtImage = document.getElementById('edt-image');
-const edtDialog = document.getElementById('edt-dialog');
-document.getElementById('edt-zoom-button').addEventListener('click', () => edtDialog.showModal());
-document.getElementById('edt-close-button').addEventListener('click', () => edtDialog.close());
-edtImage.addEventListener('error', () => {
-    edtImage.hidden = true;
-    document.getElementById('edt-zoom-button').disabled = true;
-    document.getElementById('edt-error').hidden = false;
-});
 
 initializeColloscope();
