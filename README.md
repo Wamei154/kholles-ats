@@ -1,36 +1,27 @@
-# Khôlles ATS
+# Colloscope ATS — Rouen
 
-Petit site que je bricole avec claude et gemini pour m'aider à suivre mes khôlles et réviser, en prépa ATS au lycée Blaise Pascal (Rouen).
+Site statique pour consulter les khôlles et les TP par groupe et par semaine, et afficher l’emploi du temps de la classe.
 
-Au départ c'était juste pour avoir le colloscope sous la main sans réouvrir un PDF à chaque fois, et ça a fini par prendre des flashcards aussi.
+## Mettre à jour le colloscope
 
-## Ce qu'il y a dedans
+Remplace `colloscope.pdf` à la racine du dépôt par le nouveau PDF, en gardant exactement ce nom, puis pousse le changement sur la branche `main`. GitHub Actions extrait les semaines, les groupes, les enseignants, les salles et les horaires, puis met à jour `colloscope-data.js`. La mise à jour du site intervient après la fin de cette action.
 
-- **Colloscope** : tu choisis ton groupe et la semaine, ça t'affiche direct tes khôlles (prof, salle, horaire) et les devoirs à rendre.
-- **Emploi du temps** en un clic, avec zoom sur l'image.
-- **Flashcards** par matière et par chapitre, avec un système basique de "à revoir / acquis" pour pas retomber sur les cartes que tu maîtrises déjà. Certains paquets ont une page de résumé de cours à lire avant.
+Le parseur prend en charge le PDF fourni par le lycée : une page A4 paysage, avec du texte sélectionnable, les semaines A/B en colonnes et le tableau organisé par matière comme le document 2026–2027. Les PDF scannés, les mises en page différentes ou les valeurs qui ne sont pas intégrées comme texte ne sont pas pris en charge automatiquement ; dans ce cas l’action échoue sans remplacer les données publiées. Vérifie toujours les changements importants avec le PDF source.
 
-## Techno
+Pour que l’action puisse enregistrer le fichier généré, autorise l’écriture du contenu du dépôt dans **Settings → Actions → General → Workflow permissions**. Une règle de protection de `main` ne doit pas bloquer le push de `github-actions[bot]`. Si GitHub Pages est utilisé, sa source de publication doit rester configurée comme avant.
 
-Rien de compliqué : du HTML/CSS/JS pur, Tailwind chargé en CDN, KaTeX pour les formules. Pas de build, pas de dépendances à installer. La progression sur les flashcards reste dans le navigateur (localStorage), rien n'est envoyé nulle part.
+## Développement et tests
 
-## Fichiers
+Le site s’ouvre directement avec `index.html`; aucun outil de build n’est nécessaire. Pour régénérer les données à la main :
 
-- `index.html` : la page
-- `app.js` : toute la logique (navigation, flashcards, colloscope)
-- `data.js` : les données — colloscope, EDT, paquets de cartes
-- `style.css` : quelques styles en plus (carte qui se retourne, etc.)
-- `edt.jpg` : l'emploi du temps
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python scripts\parse_colloscope.py
+python -m unittest discover -s tests
+```
 
-## Pour lancer
+Le PDF utilisé pour la génération est `colloscope.pdf`. `data.js` conserve seulement les devoirs et observations saisis dans l’agenda. Les flashcards et leur contenu ont été retirés.
 
-Y a rien à installer, tu ouvres `index.html` dans un navigateur et c'est bon. Sinon ça tourne aussi tel quel sur GitHub Pages.
-
-## Modifier les données
-
-- Colloscope / groupes de TP : dans `data.js`, tableau `groups` de chaque matière (une valeur par semaine).
-- Ajouter un paquet de flashcards : un tableau de cartes (`front` / `back` / `hint`) + une entrée dans `decks`, puis la rattacher dans `library`.
-
-## ⚠️
-
-C'est un projet que je fais pour moi, en cours d'année, donc c'est jamais figé et il peut y avoir des erreurs — vérifiez toujours les infos importantes (colloscope notamment) avec les sources officielles.
+`edt.jpg` contient l’emploi du temps affiché dans l’onglet correspondant ; il peut être remplacé séparément.

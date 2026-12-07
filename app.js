@@ -1,209 +1,212 @@
-// --- DOM ---
-const mainMenuEl = document.getElementById('main-menu');
-const colloscopeAreaEl = document.getElementById('colloscope-area');
-const scheduleResultsEl = document.getElementById('schedule-results');
-const kholleListEl = document.getElementById('kholles-list');
-const backBtn = document.getElementById('back-btn');
+const views = [...document.querySelectorAll('.view')];
+const navigationButtons = [...document.querySelectorAll('[data-view]')];
+const groupSelect = document.getElementById('group-select');
+const weekSelect = document.getElementById('week-select');
+const agendaBanner = document.getElementById('agenda-banner');
+const scheduleResults = document.getElementById('schedule-results');
+const resultsCount = document.getElementById('results-count');
 
-function initApp() {
-    // Groupe mémorisé depuis la dernière visite
-    const savedGroup = localStorage.getItem('khollapp_group');
-    if (savedGroup) {
-        document.getElementById('group-select').value = savedGroup;
-    }
-
-    // Semaine courante
-    document.getElementById('week-select').value = getCurrentWeekIndex();
-
-    renderKholles();
-    renderSchedule();
-}
-
-function getCurrentWeekIndex() {
-    const now = new Date();
-    const startStr = "2026-09-01"; 
-    
-    if (now < new Date(startStr)) return "0";
-    
-    const weekDates = [
-        "2026-09-01", "2026-09-07", "2026-09-14", "2026-09-21", "2026-09-28",
-        "2026-10-05", "2026-10-12", "2026-11-02", "2026-11-09", "2026-11-16",
-        "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14", "2027-01-04",
-        "2027-01-11", "2027-01-18", "2027-01-25", "2027-02-01", "2027-02-08",
-        "2027-02-15", "2027-03-08", "2027-03-15", "2027-03-22", "2027-03-29",
-        "2027-04-05", "2027-04-12"
-    ];
-    
-    let currentIndex = 0;
-    // La boucle cherche la semaine passée la plus récente.
-    for (let i = 0; i < weekDates.length; i++) {
-        if (now >= new Date(weekDates[i])) {
-            currentIndex = i;
-        } else {
-            break; // Dès qu'on trouve une date dans le futur, on arrête la boucle.
-        }
-    }
-    return currentIndex.toString();
-}
-
-function showMainMenu() {
-    mainMenuEl.classList.remove('hidden');
-    colloscopeAreaEl.classList.add('hidden');
-    document.getElementById('edt-area').classList.add('hidden');
-    backBtn.classList.add('hidden');
-}
-
-// --- KHÔLLES (PDF) : liste construite depuis le tableau "kholles" de data.js ---
-function renderKholles() {
-    if (!kholles.length) {
-        kholleListEl.innerHTML = `
-            <div class="text-center p-8 bg-slate-800/50 rounded-xl border border-dashed border-slate-700">
-                <i class="fa-regular fa-file-pdf text-slate-500 text-4xl mb-3"></i>
-                <p class="text-slate-400">Aucune khôlle pour l'instant.<br>Dépose un PDF dans <code>kholles/</code> et ajoute son nom dans <code>data.js</code>.</p>
-            </div>`;
-        return;
-    }
-
-    // Regroupement par matière (texte avant " - " dans le nom du fichier)
-    const groups = {};
-    kholles.forEach(file => {
-        const base = file.replace(/\.pdf$/i, '');
-        const sep = base.indexOf(' - ');
-        const subject = sep > -1 ? base.slice(0, sep).trim() : 'Autre';
-        const title = sep > -1 ? base.slice(sep + 3).trim() : base;
-        (groups[subject] = groups[subject] || []).push({ file, title });
+function showView(viewId) {
+    views.forEach(view => {
+        view.hidden = view.id !== viewId;
     });
 
-    kholleListEl.innerHTML = '';
-    Object.entries(groups).forEach(([subject, items]) => {
-        const s = subjectStyles[subject] || subjectStyles['Autre'];
-        const cards = items.map(it => `
-            <a href="kholles/${encodeURIComponent(it.file)}" target="_blank" rel="noopener"
-               class="bg-slate-800 ${s.border} border rounded-xl p-4 flex items-center gap-4 hover:scale-[1.02] hover:shadow-lg transition-all">
-                <div class="w-11 h-11 rounded-lg ${s.bg} flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-file-pdf ${s.color} text-xl"></i>
-                </div>
-                <span class="text-white font-medium leading-tight">${it.title}</span>
-                <i class="fa-solid fa-arrow-up-right-from-square text-slate-500 text-xs ml-auto"></i>
-            </a>`).join('');
-
-        kholleListEl.innerHTML += `
-            <section>
-                <h3 class="text-lg font-bold ${s.color} mb-3 flex items-center">
-                    <i class="fa-solid ${s.icon} mr-2"></i> ${subject}
-                </h3>
-                <div class="grid gap-3 grid-cols-1 sm:grid-cols-2">${cards}</div>
-            </section>`;
-    });
-}
-
-function showColloscope() {
-    mainMenuEl.classList.add('hidden');
-    colloscopeAreaEl.classList.remove('hidden');
-    backBtn.classList.remove('hidden');
-    renderSchedule();
-}
-
-function showEDT() {
-    mainMenuEl.classList.add('hidden');
-    document.getElementById('edt-area').classList.remove('hidden');
-    backBtn.classList.remove('hidden');
-}
-
-function toggleEdtZoom() {
-    const lightbox = document.getElementById('edt-lightbox');
-    const isHidden = lightbox.classList.contains('hidden');
-    lightbox.classList.toggle('hidden', !isHidden);
-    lightbox.classList.toggle('flex', isHidden);
-}
-
-function renderSchedule() {
-    const groupSelect = document.getElementById('group-select');
-    const weekSelect = document.getElementById('week-select');
-    
-    if (!groupSelect || !weekSelect) return;
-    
-    localStorage.setItem('khollapp_group', groupSelect.value);
-
-    scheduleResultsEl.innerHTML = '';
-    
-    const agendaBanner = document.getElementById('agenda-banner');
-    const agendaInfo = agendaData[weekSelect.value];
-    
-    if (agendaInfo && (agendaInfo.ds || agendaInfo.obs)) {
-        let content = "";
-        if (agendaInfo.ds) {
-            // "Jusqu'au" a été supprimé ici :
-            content += `<div class="text-blue-400"><i class="fa-solid fa-file-pen mr-2"></i> Devoir (${agendaInfo.date}) : <span class="text-white">${agendaInfo.ds}</span></div>`;
-        }
-        if (agendaInfo.obs) {
-            content += `<div class="text-yellow-400 text-sm mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i> ${agendaInfo.obs}</div>`;
-        }
-        
-        agendaBanner.innerHTML = content;
-        agendaBanner.className = "mb-6 p-4 rounded-xl border font-semibold text-center flex flex-col items-center justify-center gap-1 bg-blue-900/20 border-blue-500/30";
-        if(agendaInfo.obs && !agendaInfo.ds) {
-             agendaBanner.className = "mb-6 p-4 rounded-xl border font-semibold text-center flex flex-col items-center justify-center gap-1 bg-yellow-900/20 border-yellow-500/30";
-        }
-        agendaBanner.classList.remove('hidden');
-    } else {
-        agendaBanner.classList.add('hidden');
-    }
-    
-    let foundColles = false;
-
-    colloscopeData.forEach(colle => {
-        const currentGroupData = colle.groups[weekSelect.value];
-        
-        if (currentGroupData && currentGroupData !== "-") {
-            const groupsArray = currentGroupData.toString().split(',').map(s => s.trim());
-            
-            let isMatch = false;
-            let specialNote = "";
-
-            groupsArray.forEach(g => {
-                if (g === groupSelect.value) {
-                    isMatch = true;
-                } else if (g.includes('.')) {
-                    const parts = g.split('.');
-                    if (parts[0] === groupSelect.value) {
-                        isMatch = true;
-                        specialNote = `<div class="mt-3 text-xs font-bold text-rose-300 bg-rose-900/40 inline-flex items-center px-2 py-1 rounded-md border border-rose-500/30"><i class="fa-solid fa-user-pen mr-2"></i> Uniquement pour l'élève n°${parts[1]}</div>`;
-                    }
-                }
-            });
-
-            if (isMatch) {
-                foundColles = true;
-                const card = `
-                    <div class="bg-slate-800 ${colle.border} border rounded-xl p-5 shadow-md hover:shadow-lg transition-shadow flex items-start gap-4 flex-col sm:flex-row">
-                        <div class="w-12 h-12 rounded-lg ${colle.bg} flex items-center justify-center shrink-0">
-                            <i class="fa-solid ${colle.icon} ${colle.color} text-xl"></i>
-                        </div>
-                        <div class="flex-grow">
-                            <h4 class="text-white font-bold text-lg leading-tight mb-1">${colle.subject}</h4>
-                            <div class="text-slate-400 text-sm flex flex-col gap-1">
-                                <span><i class="fa-regular fa-clock w-4"></i> ${colle.time}</span>
-                                <span><i class="fa-solid fa-location-dot w-4"></i> Salle ${colle.room}</span>
-                                <span><i class="fa-solid fa-user-tie w-4"></i> ${colle.prof}</span>
-                            </div>
-                            ${specialNote}
-                        </div>
-                    </div>
-                `;
-                scheduleResultsEl.innerHTML += card;
+    navigationButtons.forEach(button => {
+        if (button.classList.contains('nav-link')) {
+            if (button.dataset.view === viewId) {
+                button.setAttribute('aria-current', 'page');
+            } else {
+                button.removeAttribute('aria-current');
             }
         }
     });
-
-    if (!foundColles) {
-        scheduleResultsEl.innerHTML = `
-            <div class="col-span-1 md:col-span-2 text-center p-8 bg-slate-800/50 rounded-xl border border-dashed border-slate-700">
-                <i class="fa-regular fa-face-smile text-slate-500 text-4xl mb-3"></i>
-                <p class="text-slate-400">Aucune khôlle programmée pour le Groupe ${groupSelect.value} cette semaine.</p>
-            </div>
-        `;
-    }
 }
 
-window.addEventListener('DOMContentLoaded', initApp);
+function subjectClass(subject) {
+    if (subject.startsWith('Math')) return 'subject-maths';
+    if (subject.startsWith('Physique')) return 'subject-physics';
+    if (subject.startsWith('Anglais')) return 'subject-english';
+    if (subject.startsWith('Mécanique')) return 'subject-mechanics';
+    if (subject.startsWith('Électricité')) return 'subject-electronics';
+    if (subject.startsWith('Français')) return 'subject-french';
+    return 'subject-tp';
+}
+
+function addDetail(list, label, value) {
+    const row = document.createElement('div');
+    row.className = 'session-detail';
+
+    const term = document.createElement('dt');
+    term.textContent = label;
+    const description = document.createElement('dd');
+    description.textContent = value;
+
+    row.append(term, description);
+    list.append(row);
+}
+
+function matchingStudent(groupAssignments, selectedGroup) {
+    let studentNumber = '';
+
+    for (const assignment of groupAssignments) {
+        if (assignment === selectedGroup) return { matches: true, studentNumber: '' };
+        const [group, student] = assignment.split('.');
+        if (student && group === selectedGroup) studentNumber = student;
+    }
+
+    return { matches: studentNumber !== '', studentNumber };
+}
+
+function renderAgenda(weekIndex) {
+    const entry = agendaData[String(weekIndex)];
+    agendaBanner.replaceChildren();
+
+    if (!entry || (!entry.ds && !entry.obs)) {
+        agendaBanner.hidden = true;
+        return;
+    }
+
+    if (entry.ds) {
+        const homework = document.createElement('p');
+        homework.className = 'agenda-homework';
+        homework.textContent = `Devoirs · ${entry.date} : ${entry.ds}`;
+        agendaBanner.append(homework);
+    }
+
+    if (entry.obs) {
+        const note = document.createElement('p');
+        note.className = 'agenda-note';
+        note.textContent = entry.obs;
+        agendaBanner.append(note);
+    }
+
+    agendaBanner.hidden = false;
+}
+
+function createSessionCard(session, selectedGroup) {
+    const card = document.createElement('article');
+    card.className = `session-card ${subjectClass(session.subject)}`;
+
+    const subject = document.createElement('p');
+    subject.className = 'session-subject';
+    subject.textContent = session.subject;
+
+    const professor = document.createElement('h3');
+    professor.textContent = session.prof;
+
+    const details = document.createElement('dl');
+    details.className = 'session-details';
+    addDetail(details, 'Horaire', session.time);
+    addDetail(details, 'Salle', session.room);
+
+    card.append(subject, professor, details);
+
+    const match = matchingStudent(session.groups, selectedGroup);
+    if (match.studentNumber) {
+        const note = document.createElement('p');
+        note.className = 'student-note';
+        note.textContent = `Concerne l’élève n°${match.studentNumber}`;
+        card.append(note);
+    }
+
+    return { card, matches: match.matches };
+}
+
+function renderSchedule() {
+    if (!window.colloscopeData || !Array.isArray(window.colloscopeData.records)) {
+        scheduleResults.textContent = 'Les données du colloscope ne sont pas disponibles. Vérifie que le PDF source est présent à la racine du dépôt et que la génération GitHub Actions a réussi.';
+        resultsCount.textContent = '';
+        return;
+    }
+
+    const weekIndex = Number(weekSelect.value);
+    const selectedGroup = groupSelect.value;
+    const week = window.colloscopeData.weeks[weekIndex];
+    if (!week) {
+        scheduleResults.textContent = 'Cette semaine n’existe pas dans le PDF du colloscope.';
+        resultsCount.textContent = '';
+        return;
+    }
+
+    renderAgenda(weekIndex);
+    scheduleResults.replaceChildren();
+    const matchingCards = [];
+
+    for (const session of window.colloscopeData.records) {
+        const groupAssignments = session.groups[weekIndex] === '-' ? [] : session.groups[weekIndex].split(',');
+        const result = createSessionCard({ ...session, groups: groupAssignments }, selectedGroup);
+        if (result.matches) matchingCards.push(result.card);
+    }
+
+    if (matchingCards.length === 0) {
+        const emptyState = document.createElement('p');
+        emptyState.className = 'empty-state';
+        emptyState.textContent = `Aucune khôlle programmée pour le groupe ${selectedGroup} cette semaine.`;
+        scheduleResults.append(emptyState);
+        resultsCount.textContent = '0 rendez-vous';
+        return;
+    }
+
+    scheduleResults.append(...matchingCards);
+    resultsCount.textContent = `${matchingCards.length} rendez-vous`;
+}
+
+function initializeColloscope() {
+    const data = window.colloscopeData;
+    if (!data || !Array.isArray(data.weeks) || !Array.isArray(data.records) || data.weeks.length === 0) {
+        weekSelect.disabled = true;
+        groupSelect.disabled = true;
+        scheduleResults.textContent = 'Les données du colloscope ne sont pas disponibles. Vérifie que le PDF source est présent à la racine du dépôt et que la génération GitHub Actions a réussi.';
+        return;
+    }
+
+    data.weeks.forEach((week, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = `${week.code} · ${week.date}`;
+        weekSelect.append(option);
+    });
+
+    try {
+        const savedGroup = localStorage.getItem('khollapp_group');
+        if (savedGroup && [...groupSelect.options].some(option => option.value === savedGroup)) {
+            groupSelect.value = savedGroup;
+        }
+    } catch (error) {
+        console.warn('Le groupe ne peut pas être mémorisé dans ce navigateur.', error);
+    }
+
+    const today = new Date();
+    const currentWeek = data.weeks.reduce((latest, week, index) => {
+        if (new Date(`${week.startsOn}T00:00:00`) <= today) return index;
+        return latest;
+    }, 0);
+    weekSelect.value = String(currentWeek);
+    renderSchedule();
+}
+
+navigationButtons.forEach(button => {
+    button.addEventListener('click', () => showView(button.dataset.view));
+});
+
+groupSelect.addEventListener('change', () => {
+    try {
+        localStorage.setItem('khollapp_group', groupSelect.value);
+    } catch (error) {
+        console.warn('Le groupe ne peut pas être mémorisé dans ce navigateur.', error);
+    }
+    renderSchedule();
+});
+weekSelect.addEventListener('change', renderSchedule);
+
+const edtImage = document.getElementById('edt-image');
+const edtDialog = document.getElementById('edt-dialog');
+document.getElementById('edt-zoom-button').addEventListener('click', () => edtDialog.showModal());
+document.getElementById('edt-close-button').addEventListener('click', () => edtDialog.close());
+edtImage.addEventListener('error', () => {
+    edtImage.hidden = true;
+    document.getElementById('edt-zoom-button').disabled = true;
+    document.getElementById('edt-error').hidden = false;
+});
+
+initializeColloscope();
