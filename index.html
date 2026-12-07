@@ -7,7 +7,7 @@
     <meta name="description" content="Le colloscope ATS de Rouen, organisé par groupe et par semaine.">
     <title>Colloscope ATS — Rouen</title>
     <!-- Bump this revision when style.css changes to bypass stale GitHub Pages caches. -->
-    <link rel="stylesheet" href="style.css?v=weekly-schedule-4">
+    <link rel="stylesheet" href="style.css?v=weekly-schedule-9">
 </head>
 <body>
     <header class="site-header">
@@ -56,7 +56,7 @@
 
             <div class="filters-panel">
                 <div class="field">
-                    <label for="group-select">Mon groupe</label>
+                    <label for="group-select">Groupe colloscope (1–15)</label>
                     <select id="group-select">
                         <option value="1">Groupe 1</option>
                         <option value="2">Groupe 2</option>
@@ -76,9 +76,20 @@
                     </select>
                 </div>
                 <div class="field">
-                    <label for="week-select">Semaine</label>
-                    <select id="week-select"></select>
+                    <label for="course-group-select">Groupe de cours (A/B)</label>
+                    <select id="course-group-select">
+                        <option value="all">Tous les groupes A/B</option>
+                        <option value="A">Groupe A</option>
+                        <option value="B">Groupe B</option>
+                    </select>
                 </div>
+                <div class="field">
+                    <label for="week-select">Semaine</label>
+                    <select id="week-select">
+                        <option value="" disabled selected>Chargement des semaines…</option>
+                    </select>
+                </div>
+                <p class="filters-hint">Le groupe numéroté filtre le colloscope ; A/B filtre les cours en demi-classe.</p>
             </div>
 
             <p class="schedule-warning" role="note">Vérifie ton groupe, la semaine et sa date, chaque horaire et chaque salle dans le colloscope officiel de ta classe. L’extraction du PDF peut contenir des erreurs.</p>
@@ -87,6 +98,7 @@
                 <h2>Du lundi au samedi</h2>
                 <span id="results-count" class="results-count" aria-live="polite"></span>
             </div>
+            <p id="colloscope-empty-state" class="colloscope-empty-state" role="status" hidden></p>
             <p id="schedule-message" class="schedule-message" role="status" hidden></p>
             <div id="weekly-schedule" class="weekly-schedule" role="region" aria-label="Emploi du temps hebdomadaire"></div>
         </section>
@@ -97,7 +109,7 @@
     </footer>
 
     <script src="data.js"></script>
-    <script src="colloscope-data.js"></script>
-    <script src="app.js"></script>
+    <script src="colloscope-data.js?v=week-selector-1"></script>
+    <script src="app.js?v=weekly-ds-grid-6"></script>
 </body>
 </html>
