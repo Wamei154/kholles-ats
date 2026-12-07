@@ -137,7 +137,7 @@ select:focus-visible {
 .home-view {
     min-height: 470px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 270px;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
     align-items: center;
     gap: 60px;
     padding: 56px 0;
@@ -245,36 +245,19 @@ p {
 }
 
 .home-aside {
-    min-height: 300px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 25px;
+    min-width: 0;
+    margin: 0;
+}
+
+.aside-illustration {
+    display: block;
+    width: 100%;
+    max-width: 446px;
+    height: auto;
+    margin-inline: auto;
     border: 1px solid #3b4b69;
-    border-radius: 18px;
-    background: #18243a;
-}
-
-.aside-caption {
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-}
-
-.aside-week {
-    color: #d4deff;
-    font-size: 72px;
-    font-weight: 760;
-    letter-spacing: -0.06em;
-    line-height: 1;
-}
-
-.aside-detail {
-    color: var(--muted);
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.55;
+    border-radius: 10px;
+    box-shadow: 0 16px 30px rgb(0 0 0 / 22%);
 }
 
 .content-view {
@@ -640,15 +623,6 @@ p {
 
     .home-intro {
         font-size: 16px;
-    }
-
-    .home-aside {
-        min-height: 210px;
-        gap: 24px;
-    }
-
-    .aside-week {
-        font-size: 58px;
     }
 
     .section-heading {

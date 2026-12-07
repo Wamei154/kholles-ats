@@ -65,17 +65,13 @@ function saturdayDateForWeek(weekIndex) {
 function saturdayDevoirForWeek(weekIndex) {
     const entry = agendaData[String(weekIndex)];
     const expectedDate = saturdayDateForWeek(weekIndex);
-    if (!entry || !expectedDate || entry.date.toLowerCase() !== expectedDate.toLowerCase()) return null;
-
-    const subjects = entry.ds.split(/\s*\+\s*/).map(subject => subject.trim());
-    if (subjects.length !== 2 ||
-        !subjects.includes('Mécanique') ||
-        !subjects.includes('Français')) return null;
+    if (!entry?.ds || entry.saturdayDs === false || !expectedDate ||
+        entry.date.toLowerCase() !== expectedDate.toLowerCase()) return null;
 
     return {
         day: 'Sam',
         date: expectedDate,
-        subject: 'Mécanique + Français',
+        subject: entry.ds.split(/\s*\+\s*/).map(subject => subject.trim()).filter(Boolean).join(' + '),
         format: 'DS'
     };
 }
