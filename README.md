@@ -12,7 +12,7 @@ Pour que l’action puisse enregistrer le fichier généré, autorise l’écrit
 
 ## Développement et tests
 
-Le site s’ouvre directement avec `index.html`; aucun outil de build n’est nécessaire. L’emploi du temps de `edt.jpg` est transcrit dans `weeklyCourses` au début de `data.js`. Si les cours réguliers changent, mets à jour ces créneaux depuis l’image, sans ajouter les blocs génériques « Colles » ni le devoir fixe du samedi. Les cours d’une même matière consécutifs (avec au plus 10 minutes d’interruption) sont regroupés en un seul bloc, tout en conservant les groupes et horaires de chaque créneau. Le groupe de khôlles choisi (1–15) détermine aussi le groupe TP/SI Gr1–Gr3 à partir des affectations TP Info du colloscope pour la semaine ; A/B reste un filtre distinct pour les cours en demi-groupe. Les TP Info et les khôlles affichés proviennent de `colloscope-data.js`. Si aucune affectation TP Info ne permet de déduire Gr1–Gr3, le planning l’indique au lieu de choisir un groupe au hasard. Le bloc DS du samedi n’apparaît que pour « Mécanique + Français » et si la date concorde avec le samedi de la semaine sélectionnée, sans inventer d’horaire.
+Le site s’ouvre directement avec `index.html`; aucun outil de build n’est nécessaire. L’emploi du temps de `edt.jpg` est transcrit dans `weeklyCourses` au début de `data.js`. Si les cours réguliers changent, mets à jour ces créneaux depuis l’image, sans ajouter les blocs génériques « Colles » ni les blocs DS issus de l’agenda. Les cours d’une même matière consécutifs (avec au plus 10 minutes d’interruption) sont regroupés en un seul bloc, tout en conservant les groupes et horaires de chaque créneau. Le groupe de khôlles choisi (1–15) détermine aussi le groupe TP/SI Gr1–Gr3 à partir des affectations TP Info du colloscope pour la semaine ; A/B reste un filtre distinct pour les cours en demi-groupe. Les TP Info et les khôlles affichés proviennent de `colloscope-data.js`. Si aucune affectation TP Info ne permet de déduire Gr1–Gr3, le planning l’indique au lieu de choisir un groupe au hasard. Chaque devoir daté du samedi dans `agendaData` apparaît comme bloc DS à la date concordant avec la semaine sélectionnée, avec son intitulé d’origine et sans horaire inventé. Un événement qui ne se déroule pas le samedi (comme le concours blanc du mercredi au vendredi) reste dans la bannière d’agenda et porte `saturdayDs: false`.
 
 Pour régénérer les données du colloscope à la main :
 
@@ -24,6 +24,6 @@ python scripts\parse_colloscope.py
 python -m unittest discover -s tests
 ```
 
-Le PDF utilisé pour la génération est `colloscope.pdf`. `data.js` contient les cours récurrents transcrits depuis `edt.jpg` ainsi que les devoirs et observations saisis dans l’agenda. Les flashcards et leur contenu ont été retirés.
+Le PDF utilisé pour la génération est `colloscope.pdf`. `data.js` contient les cours récurrents transcrits depuis `edt.jpg` ainsi que les devoirs et observations saisis dans l’agenda. L’illustration d’accueil est stockée dans `assets/shadok-devise-semaine.png`. Les flashcards et leur contenu ont été retirés.
 
 `edt.jpg` est conservé comme référence de transcription ; il n’est plus affiché comme un onglet séparé.

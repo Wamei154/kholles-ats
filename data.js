@@ -19,7 +19,7 @@ const agendaData = {
     "17": { date: "30 janv.", ds: "Mécanique+Français", obs: "" },
     "18": { date: "6 févr.", ds: "Électricité+Anglais", obs: "" },
     "19": { date: "13 févr.", ds: "", obs: "" },
-    "20": { date: "20 févr.", ds: "Concours blanc du mercredi au vendredi", obs: "" },
+    "20": { date: "20 févr.", ds: "Concours blanc du mercredi au vendredi", obs: "", saturdayDs: false },
     "21": { date: "13 mars", ds: "Mathématiques", obs: "" },
     "22": { date: "20 mars", ds: "Physique", obs: "" },
     "23": { date: "27 mars", ds: "Français+Anglais", obs: "" },
