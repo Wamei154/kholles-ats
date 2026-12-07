@@ -497,8 +497,8 @@ p {
     text-align: center;
 }
 
+.schedule-warning,
 .schedule-message {
-    margin: 0 0 16px;
     padding: 12px 14px;
     border: 1px solid #8a6743;
     border-radius: 9px;
@@ -506,6 +506,14 @@ p {
     color: #f4d8b5;
     font-size: 14px;
     line-height: 1.5;
+}
+
+.schedule-warning {
+    margin: 0 0 22px;
+}
+
+.schedule-message {
+    margin: 0 0 16px;
 }
 
 .site-footer {
