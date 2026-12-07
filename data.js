@@ -27,3 +27,53 @@ const agendaData = {
     "25": { date: "10 avr.", ds: "", obs: "" },
     "26": { date: "17 avr.", ds: "", obs: "" }
 };
+
+const weeklyCourses = [
+    { day: "Lun", start: "08:25", end: "09:55", subject: "SI GE", format: "Cours", teacher: "M. Poulet", room: "162" },
+    { day: "Lun", start: "09:55", end: "12:00", subject: "Anglais", format: "Cours", teacher: "Mme Agoutin", room: "162" },
+    { day: "Lun", start: "12:55", end: "13:50", subject: "SI", format: "TD", teacher: "M. Olivier", group: "Groupe A", room: "78" },
+    { day: "Lun", start: "12:55", end: "13:50", subject: "SI", format: "TD", teacher: "M. Poulet", group: "Groupe B", room: "79" },
+    { day: "Lun", start: "13:50", end: "14:45", subject: "SI", format: "TD", teacher: "M. Poulet", group: "Groupe A", room: "79" },
+    { day: "Lun", start: "13:50", end: "14:45", subject: "SI", format: "TD", teacher: "M. Olivier", group: "Groupe B", room: "78" },
+
+    { day: "Mar", start: "08:00", end: "09:55", subject: "Mathématiques", format: "Cours", teacher: "M. Devalland", room: "162" },
+    { day: "Mar", start: "09:55", end: "12:00", subject: "Physique", format: "Cours", teacher: "M. Lecoq", room: "162" },
+    { day: "Mar", start: "12:55", end: "13:50", subject: "Français philo", format: "Cours", teacher: "M. Bourdelle", room: "162" },
+    { day: "Mar", start: "13:50", end: "14:45", subject: "Français", format: "TD", teacher: "M. Bourdelle", group: "Groupe A", room: "162" },
+    { day: "Mar", start: "13:50", end: "14:45", subject: "Physique", format: "TD", teacher: "M. Lecoq", group: "Groupe B", room: "260" },
+    { day: "Mar", start: "14:55", end: "15:50", subject: "Physique", format: "TD", teacher: "M. Lecoq", group: "Groupe A", room: "260" },
+    { day: "Mar", start: "14:55", end: "15:50", subject: "Français", format: "TD", teacher: "M. Bourdelle", group: "Groupe B", room: "162" },
+    { day: "Mar", start: "17:30", end: "19:30", subject: "EPS", format: "Sport", teacher: "", room: "" },
+
+    { day: "Mer", start: "08:00", end: "08:55", subject: "Physique", format: "TD", teacher: "M. Lecoq", group: "Groupe A", room: "401" },
+    { day: "Mer", start: "08:00", end: "08:55", subject: "Mathématiques", format: "TD", teacher: "M. Devalland", group: "Groupe B", room: "408" },
+    { day: "Mer", start: "08:55", end: "09:55", subject: "Mathématiques", format: "TD", teacher: "M. Devalland", group: "Groupe A", room: "408" },
+    { day: "Mer", start: "08:55", end: "09:55", subject: "Physique", format: "TD", teacher: "M. Lecoq", group: "Groupe B", room: "401" },
+    { day: "Mer", start: "09:55", end: "12:00", subject: "Mathématiques", format: "Cours", teacher: "M. Devalland", room: "162" },
+    { day: "Mer", start: "12:55", end: "13:50", subject: "SI", format: "TP", teacher: "M. Poulet", group: "Groupe 1", room: "76+77+79" },
+    { day: "Mer", start: "12:55", end: "13:50", subject: "SI", format: "TP", teacher: "M. Olivier", group: "Groupe 2", room: "78" },
+    { day: "Mer", start: "14:25", end: "15:50", subject: "SI", format: "TP", teacher: "M. Poulet", group: "Groupe 2", room: "76+77+79" },
+    { day: "Mer", start: "14:25", end: "15:50", subject: "SI", format: "TP", teacher: "M. Olivier", group: "Groupe 3", room: "78" },
+    { day: "Mer", start: "15:55", end: "16:45", subject: "SI", format: "TP", teacher: "M. Olivier", group: "Groupe 1", room: "78" },
+    { day: "Mer", start: "15:55", end: "16:45", subject: "SI", format: "TP", teacher: "M. Poulet", group: "Groupe 3", room: "76+77+79" },
+
+    { day: "Jeu", start: "08:25", end: "09:55", subject: "SI GM", format: "Cours", teacher: "M. Olivier", room: "162" },
+    { day: "Jeu", start: "09:55", end: "11:05", subject: "Physique", format: "Cours", teacher: "M. Lecoq", room: "162" },
+    { day: "Jeu", start: "11:05", end: "12:00", subject: "Français philo", format: "Cours", teacher: "M. Bourdelle", room: "162" },
+    { day: "Jeu", start: "12:55", end: "14:45", subject: "Mathématiques", format: "TD", teacher: "M. Devalland", group: "Groupe A", room: "408" },
+    { day: "Jeu", start: "12:55", end: "14:45", subject: "Physique", format: "TP", teacher: "M. Lecoq", group: "Groupe B", room: "120" },
+    { day: "Jeu", start: "14:55", end: "16:45", subject: "Physique", format: "TP", teacher: "M. Lecoq", group: "Groupe A", room: "120" },
+    { day: "Jeu", start: "14:55", end: "16:45", subject: "Mathématiques", format: "TD", teacher: "M. Devalland", group: "Groupe B", room: "408" },
+    { day: "Jeu", start: "17:30", end: "19:30", subject: "EPS", format: "Sport", teacher: "", room: "" },
+
+    { day: "Ven", start: "08:25", end: "09:55", subject: "Mathématiques", format: "Cours", teacher: "M. Devalland", room: "162" },
+    { day: "Ven", start: "09:55", end: "12:00", subject: "Physique", format: "Cours", teacher: "M. Lecoq", room: "162" },
+    { day: "Ven", start: "12:55", end: "13:50", subject: "Physique", format: "TD", teacher: "M. Lecoq", group: "Groupe A", room: "408" },
+    { day: "Ven", start: "12:55", end: "13:50", subject: "Anglais", format: "TD", teacher: "Mme Agoutin", group: "Groupe B", room: "401" },
+    { day: "Ven", start: "13:50", end: "14:45", subject: "Anglais", format: "TD", teacher: "Mme Agoutin", group: "Groupe A", room: "401" },
+    { day: "Ven", start: "13:50", end: "14:45", subject: "Mathématiques", format: "TD", teacher: "M. Devalland", group: "Groupe B", room: "408" },
+    { day: "Ven", start: "14:55", end: "15:50", subject: "Mathématiques", format: "TD", teacher: "M. Devalland", group: "Groupe A", room: "408" },
+    { day: "Ven", start: "14:55", end: "15:50", subject: "Physique", format: "TD", teacher: "M. Lecoq", group: "Groupe B", room: "401" },
+
+    { day: "Sam", start: "08:00", end: "12:00", subject: "Devoirs surveillés", format: "DS", teacher: "", room: "162" }
+];

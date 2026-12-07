@@ -278,7 +278,7 @@ p {
 }
 
 .content-view {
-    max-width: 900px;
+    max-width: 1200px;
     margin-inline: auto;
 }
 
@@ -389,179 +389,123 @@ p {
     font-size: 13px;
 }
 
-.schedule-results {
+.weekly-schedule {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 13px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
 }
 
-.session-card {
+.day-column {
     min-width: 0;
-    padding: 18px;
     border: 1px solid var(--line);
-    border-radius: 12px;
     background: var(--surface);
 }
 
-.session-subject {
-    width: fit-content;
-    margin-bottom: 10px;
-    padding: 4px 8px;
-    border: 1px solid currentColor;
-    border-radius: 999px;
+.day-heading {
+    margin: 0;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-raised);
+    font-size: 17px;
+    font-weight: 730;
+}
+
+.day-events {
+    display: grid;
+    align-content: start;
+    gap: 9px;
+    min-height: 100px;
+    padding: 10px;
+}
+
+.event-card {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 10px;
+    padding: 11px;
+    border: 1px solid #40506d;
+    border-radius: 9px;
+    background: #19253b;
+}
+
+.event-card--kholle {
+    border-color: #7084bb;
+    background: #202e49;
+}
+
+.event-time {
+    padding-top: 2px;
+    color: #dce5ff;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 740;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.event-content {
+    min-width: 0;
+}
+
+.event-format {
+    margin: 0 0 3px;
+    color: var(--accent);
     font-size: 11px;
     font-weight: 750;
-    letter-spacing: 0.035em;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
 }
 
-.session-card h3 {
-    margin-bottom: 13px;
-    font-size: 17px;
+.event-subject {
+    margin: 0;
+    font-size: 14px;
     font-weight: 700;
-}
-
-.session-details {
-    display: grid;
-    gap: 8px;
-    margin: 0;
-}
-
-.session-detail {
-    display: grid;
-    grid-template-columns: 76px minmax(0, 1fr);
-    gap: 8px;
-    font-size: 13px;
-    line-height: 1.4;
-}
-
-.session-detail dt {
-    color: var(--quiet);
-}
-
-.session-detail dd {
-    min-width: 0;
-    margin: 0;
-    color: var(--muted);
+    line-height: 1.35;
     overflow-wrap: anywhere;
 }
 
-.student-note {
-    margin: 13px 0 0;
-    padding-top: 11px;
-    border-top: 1px solid #394760;
+.event-meta,
+.event-note {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.event-note {
     color: #f0d7a2;
-    font-size: 12px;
-    font-weight: 650;
 }
 
-.subject-maths .session-subject { color: #b6c8ff; }
-.subject-physics .session-subject { color: #ffd49a; }
-.subject-english .session-subject { color: #a7e8e4; }
-.subject-mechanics .session-subject { color: #ffc2a2; }
-.subject-electronics .session-subject { color: #b8e4b7; }
-.subject-french .session-subject { color: #f1c0d0; }
-.subject-tp .session-subject { color: #d5c5ff; }
+.subject-maths .event-format { color: #b6c8ff; }
+.subject-physics .event-format { color: #ffd49a; }
+.subject-english .event-format { color: #a7e8e4; }
+.subject-mechanics .event-format { color: #ffc2a2; }
+.subject-electronics .event-format { color: #b8e4b7; }
+.subject-french .event-format { color: #f1c0d0; }
+.subject-si .event-format { color: #b8e4b7; }
+.subject-sport .event-format { color: #a7e8e4; }
+.subject-exam .event-format { color: #c6e8aa; }
+.subject-tp .event-format { color: #d5c5ff; }
 
-.empty-state {
-    grid-column: 1 / -1;
+.day-empty {
     margin: 0;
-    padding: 30px 20px;
-    border: 1px dashed #596a86;
-    border-radius: 12px;
+    padding: 20px 10px;
     color: var(--muted);
+    font-size: 13px;
     text-align: center;
-    line-height: 1.6;
 }
 
-.edt-frame {
-    position: relative;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--surface);
-}
-
-.edt-zoom-button {
-    position: relative;
-    width: 100%;
-    display: block;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    cursor: zoom-in;
-}
-
-.edt-zoom-button img {
-    width: 100%;
-    height: auto;
-    display: block;
-    border-radius: 8px;
-}
-
-.zoom-hint {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    padding: 7px 10px;
-    border: 1px solid #d5dded;
-    border-radius: 7px;
-    background: #111a2d;
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.edt-zoom-button:disabled {
-    display: none;
-}
-
-.edt-error {
-    margin: 0;
-    padding: 24px;
-    color: var(--muted);
-    text-align: center;
-    line-height: 1.6;
-}
-
-.edt-dialog {
-    width: min(96vw, 1440px);
-    max-width: none;
-    max-height: 94vh;
-    padding: 56px 18px 18px;
-    border: 1px solid #52617b;
-    border-radius: 14px;
-    background: #111a2d;
-    color: var(--text);
-}
-
-.edt-dialog::backdrop {
-    background: rgb(5 9 18 / 88%);
-}
-
-.edt-dialog img {
-    width: 100%;
-    max-height: calc(94vh - 78px);
-    display: block;
-    object-fit: contain;
-}
-
-.dialog-close {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    min-height: 38px;
-    padding: 7px 12px;
-    border: 1px solid #53627d;
-    border-radius: 8px;
-    background: #202c43;
-    cursor: pointer;
-    font-weight: 650;
-}
-
-.dialog-close span {
-    margin-left: 6px;
-    font-size: 17px;
+.schedule-message {
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid #8a6743;
+    border-radius: 9px;
+    background: #30271f;
+    color: #f4d8b5;
+    font-size: 14px;
+    line-height: 1.5;
 }
 
 .site-footer {
@@ -642,8 +586,8 @@ p {
         padding: 16px;
     }
 
-    .schedule-results {
-        grid-template-columns: 1fr;
+    .weekly-schedule {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .site-footer {
@@ -661,6 +605,16 @@ p {
     .section-heading {
         flex-direction: column;
         gap: 12px;
+    }
+
+    .weekly-schedule {
+        grid-template-columns: 1fr;
+    }
+
+    .results-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
     }
 }
 

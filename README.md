@@ -1,6 +1,6 @@
 # Colloscope ATS — Rouen
 
-Site statique pour consulter les khôlles et les TP par groupe et par semaine, et afficher l’emploi du temps de la classe.
+Site statique pour consulter le planning hebdomadaire des cours, TP et khôlles par groupe et par semaine.
 
 ## Mettre à jour le colloscope
 
@@ -12,7 +12,9 @@ Pour que l’action puisse enregistrer le fichier généré, autorise l’écrit
 
 ## Développement et tests
 
-Le site s’ouvre directement avec `index.html`; aucun outil de build n’est nécessaire. Pour régénérer les données à la main :
+Le site s’ouvre directement avec `index.html`; aucun outil de build n’est nécessaire. L’emploi du temps de `edt.jpg` est transcrit dans `weeklyCourses` au début de `data.js`. Si les cours réguliers changent, mets à jour ces créneaux depuis l’image, sans ajouter les blocs génériques « Colles ». Les TP Info attribués par groupe et les khôlles sont ajoutés automatiquement depuis `colloscope-data.js` selon les sélections.
+
+Pour régénérer les données du colloscope à la main :
 
 ```powershell
 python -m venv .venv
@@ -22,6 +24,6 @@ python scripts\parse_colloscope.py
 python -m unittest discover -s tests
 ```
 
-Le PDF utilisé pour la génération est `colloscope.pdf`. `data.js` conserve seulement les devoirs et observations saisis dans l’agenda. Les flashcards et leur contenu ont été retirés.
+Le PDF utilisé pour la génération est `colloscope.pdf`. `data.js` contient les cours récurrents transcrits depuis `edt.jpg` ainsi que les devoirs et observations saisis dans l’agenda. Les flashcards et leur contenu ont été retirés.
 
-`edt.jpg` contient l’emploi du temps affiché dans l’onglet correspondant ; il peut être remplacé séparément.
+`edt.jpg` est conservé comme référence de transcription ; il n’est plus affiché comme un onglet séparé.
